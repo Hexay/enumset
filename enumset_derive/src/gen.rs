@@ -295,9 +295,12 @@ pub fn generate_code(info: EnumSetInfo) -> SynTokenStream {
                     },
                 )
             } else {
-                (quote! {}, quote! {
-                    #core::prelude::v1::Ok(#enumset::EnumSet::<#name>::from_array(accum))
-                })
+                (
+                    quote! {},
+                    quote! {
+                        #core::prelude::v1::Ok(#enumset::EnumSet::<#name>::from_array(accum))
+                    },
+                )
             };
             quote! {
                 fn serialize<S: #serde::Serializer>(
@@ -372,7 +375,7 @@ pub fn generate_code(info: EnumSetInfo) -> SynTokenStream {
         let eq_impl = if is_uninhabited {
             quote!(#core::unreachable!(concat!(stringify!(#name), " is uninhabited.")))
         } else {
-            quote!((*self as u32) == (*other as u32))
+            quote!(#core::mem::discriminant(self) == #core::mem::discriminant(other))
         };
 
         quote! {
@@ -501,9 +504,10 @@ fn create_enum_conversions(info: &EnumSetInfo, paths: &Paths) -> SynTokenStream 
     } else if info.variants.len() == 1 {
         // Single-variant enums are generally ZSTs in #[repr(Rust)], and can use simpler code.
         let variant = &info.variants[0].name;
+        let variant_bit = info.variants[0].variant_bit;
         quote! {
             fn enum_into_u32(self) -> u32 {
-                self as u32
+                #variant_bit
             }
             unsafe fn enum_from_u32(val: u32) -> Self {
                 #name::#variant
